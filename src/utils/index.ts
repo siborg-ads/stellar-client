@@ -17,7 +17,7 @@ export const utils = {
   chain: {
     // Testnets
     stellart: {
-      address: "CCHLMFB5BOUWWA6YWSCM33P7IXLDJSBRK2AQYFSBHPXMT3EJ7YUH5IU5",
+      address: "CCOWQULXM7GAFJT5ONVSCQSAOSCDZZQPBMMXACAQCTUDIRRK4VUFKJ53",
       rpc: "https://soroban-testnet.stellar.org",
       id: { chainId: 0 },
       networkPassphrase: WalletNetwork.TESTNET
@@ -28,7 +28,12 @@ export const utils = {
       id: { chainId: 0 },
       networkPassphrase: WalletNetwork.TESTNET
     },
-
+    marketplace: {
+      address: "CAHANKZQY2WQI5YON72ZNRO7CTBHYTA7I2H2TYUGXIEK4TKHLSHN335G",
+      rpc: "https://soroban-testnet.stellar.org",
+      id: { chainId: 0 },
+      networkPassphrase: WalletNetwork.TESTNET
+    },
   }
 
 }
@@ -40,6 +45,8 @@ export const getChainDatas = (chain: string): any => {
     case 'Stellar Testnet':
     case 'stellart':
       return utils.chain.stellart;
+    case 'marketplace':
+      return utils.chain.marketplace;
     default:
       return utils.chain.stellart;
   }
@@ -119,4 +126,45 @@ export const getNftAdmin = async (chain: string, user: string, nftContract: stri
   const result = await stellarCall(chain, user, nftContract, 'get_owner');
   let admin = StellarSdk.scValToNative((result.result as StellarSdk.rpc.Api.SimulateHostFunctionResult).retval);
   return admin;
+}
+
+export const getTokenName = async (chain: string, user: string, tokenContract: string): Promise<string> => {
+  try {
+    const result = await stellarCall(chain, user, tokenContract, 'name');
+    let name = StellarSdk.scValToNative((result.result as StellarSdk.rpc.Api.SimulateHostFunctionResult).retval);
+    return name;
+  } catch (error) {
+    console.error('Error getting token name:', error);
+    return 'Unknown Token';
+  }
+}
+
+export const getTokenSymbol = async (chain: string, user: string, tokenContract: string): Promise<string> => {
+  try {
+    const result = await stellarCall(chain, user, tokenContract, 'symbol');
+    let symbol = StellarSdk.scValToNative((result.result as StellarSdk.rpc.Api.SimulateHostFunctionResult).retval);
+    return symbol;
+  } catch (error) {
+    console.error('Error getting token symbol:', error);
+    return 'UNK';
+  }
+}
+
+export const formatTokenAmount = (amount: bigint, decimals: number, symbol: string): string => {
+  const divisor = BigInt(10 ** decimals);
+  const wholePart = amount / divisor;
+  const fractionalPart = amount % divisor;
+  
+  if (fractionalPart === 0n) {
+    return `${wholePart.toString()} ${symbol}`;
+  }
+  
+  const fractionalStr = fractionalPart.toString().padStart(decimals, '0');
+  const trimmedFractional = fractionalStr.replace(/0+$/, '');
+  
+  if (trimmedFractional === '') {
+    return `${wholePart.toString()} ${symbol}`;
+  }
+  
+  return `${wholePart.toString()}.${trimmedFractional} ${symbol}`;
 }
