@@ -16,19 +16,30 @@ export const formatDecimal = (value: number) => {
 export const utils = {
   chain: {
     // Testnets
+    // stellart: {
+    //   address: "CCOWQULXM7GAFJT5ONVSCQSAOSCDZZQPBMMXACAQCTUDIRRK4VUFKJ53",
+    //   rpc: "https://soroban-testnet.stellar.org",
+    //   id: { chainId: 0 },
+    //   networkPassphrase: WalletNetwork.TESTNET
+    // },
     stellart: {
-      address: "CCHLMFB5BOUWWA6YWSCM33P7IXLDJSBRK2AQYFSBHPXMT3EJ7YUH5IU5",
-      rpc: "https://soroban-testnet.stellar.org",
+      address: "CDH3FBNCCBXJXVBME2CF4QZYS27RJFSUVXKRHD5DYVKCKQDCAK6UZBN3",
+      rpc: "https://soroban-rpc.creit.tech/",
       id: { chainId: 0 },
-      networkPassphrase: WalletNetwork.TESTNET
+      networkPassphrase: WalletNetwork.PUBLIC
     },
     factory: {
-      address: "CA5VFI7OQHQTXHVFTXRMGF3VD3MKDYI7QMZR2XXN6GLVMDZGSVD7JXYU",
-      rpc: "https://soroban-testnet.stellar.org",
+      address: "CAIFM7W2WMSIIDBPIACGG5FNXZ44DEPEYF7TDKIQ4BRNRT5E6VI33NWR",
+      rpc: "https://soroban-rpc.creit.tech/",
       id: { chainId: 0 },
-      networkPassphrase: WalletNetwork.TESTNET
+      networkPassphrase: WalletNetwork.PUBLIC
     },
-
+    marketplace: {
+      address: "CCPJBIVAAXV2N3XNUO4IKILPPP3NDMFBBT7TABY2DO6ABOKSDRMKZJDM",
+      rpc: "https://soroban-rpc.creit.tech/",
+      id: { chainId: 0 },
+      networkPassphrase: WalletNetwork.PUBLIC
+    },
   }
 
 }
@@ -40,6 +51,8 @@ export const getChainDatas = (chain: string): any => {
     case 'Stellar Testnet':
     case 'stellart':
       return utils.chain.stellart;
+    case 'marketplace':
+      return utils.chain.marketplace;
     default:
       return utils.chain.stellart;
   }
@@ -75,9 +88,8 @@ export const stellarLedgerExpiration = async (chain: string): Promise<number> =>
   return latestLedger.sequence;
 }
 
-// stellar allowance 
+// stellar token decimals get 
 export const stellarTokenDecimal = async (chain: string, user: string, token: string): Promise<any> => {
-  let stellarSC = getChainDatas(chain).address
   const result = await stellarCall(chain, user, token, 'decimals');
   let decimal = StellarSdk.scValToBigInt((result.result as StellarSdk.rpc.Api.SimulateHostFunctionResult).retval);
   return decimal;
@@ -119,4 +131,45 @@ export const getNftAdmin = async (chain: string, user: string, nftContract: stri
   const result = await stellarCall(chain, user, nftContract, 'get_owner');
   let admin = StellarSdk.scValToNative((result.result as StellarSdk.rpc.Api.SimulateHostFunctionResult).retval);
   return admin;
+}
+
+export const getTokenName = async (chain: string, user: string, tokenContract: string): Promise<string> => {
+  try {
+    const result = await stellarCall(chain, user, tokenContract, 'name');
+    let name = StellarSdk.scValToNative((result.result as StellarSdk.rpc.Api.SimulateHostFunctionResult).retval);
+    return name;
+  } catch (error) {
+    console.error('Error getting token name:', error);
+    return 'Unknown Token';
+  }
+}
+
+export const getTokenSymbol = async (chain: string, user: string, tokenContract: string): Promise<string> => {
+  try {
+    const result = await stellarCall(chain, user, tokenContract, 'symbol');
+    let symbol = StellarSdk.scValToNative((result.result as StellarSdk.rpc.Api.SimulateHostFunctionResult).retval);
+    return symbol;
+  } catch (error) {
+    console.error('Error getting token symbol:', error);
+    return 'UNK';
+  }
+}
+
+export const formatTokenAmount = (amount: bigint, decimals: number, symbol: string): string => {
+  const divisor = BigInt(10 ** decimals);
+  const wholePart = amount / divisor;
+  const fractionalPart = amount % divisor;
+  
+  if (fractionalPart === 0n) {
+    return `${wholePart.toString()} ${symbol}`;
+  }
+  
+  const fractionalStr = fractionalPart.toString().padStart(decimals, '0');
+  const trimmedFractional = fractionalStr.replace(/0+$/, '');
+  
+  if (trimmedFractional === '') {
+    return `${wholePart.toString()} ${symbol}`;
+  }
+  
+  return `${wholePart.toString()}.${trimmedFractional} ${symbol}`;
 }
